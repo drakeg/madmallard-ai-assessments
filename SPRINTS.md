@@ -10,6 +10,8 @@ Cadence: two-week sprints. Each sprint ends with demo, test evidence, review and
 - [ ] Threat model and data retention review
 
 ## Sprint 1 — Customers and assessments (in progress)
+- [x] Preserve PostgreSQL 17 volume compatibility and disable automatic database major upgrades
+- [ ] Rehearse logical backup and restore into an isolated target-version volume
 - [x] PostgreSQL Compose service with persistent volume
 - [x] API-key-protected customer and assessment CRUD foundation
 - [x] Require scope and authorization reference when creating an assessment
