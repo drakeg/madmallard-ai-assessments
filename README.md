@@ -41,3 +41,6 @@ python3 -m pip install -r requirements-dev.txt
 python3 -m pytest -q
 ```
 See [SPRINTS.md](SPRINTS.md), [BACKLOG.md](BACKLOG.md), [AGENTS.md](AGENTS.md), [CONTRIBUTING.md](CONTRIBUTING.md), [RELEASES.md](RELEASES.md).
+
+## Database upgrade safety
+Keep PostgreSQL 17 for existing volumes. Before a major upgrade, create a logical backup with `pg_dump`, restore into a separate target-version volume, verify records and application workflows, and retain the original volume for rollback. Never run `docker compose down -v` against existing data. Automated PostgreSQL major upgrades are disabled pending migration verification.
