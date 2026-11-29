@@ -34,6 +34,17 @@ class Assessment(Base):
     status = Column(String(24), nullable=False, default='draft')
     created_at = Column(DateTime(timezone=True), nullable=False)
 
+class AssessmentEvent(Base):
+    __tablename__ = 'assessment_events'
+    id = Column(String(36), primary_key=True)
+    assessment_id = Column(String(36), ForeignKey('assessments.id'), nullable=False, index=True)
+    action = Column(String(24), nullable=False)
+    created_at = Column(DateTime(timezone=True), nullable=False)
+
+def record_event(session, assessment_id, action):
+    session.add(AssessmentEvent(id=str(uuid4()), assessment_id=assessment_id,
+                                action=action, created_at=datetime.now(timezone.utc)))
+
 class CustomerIn(BaseModel):
     name: str = Field(min_length=1, max_length=200)
 
@@ -77,7 +88,10 @@ def create_assessment(data: AssessmentIn, session: Session = Depends(db)):
     if session.get(Customer, data.customer_id) is None:
         raise HTTPException(404, 'Customer not found')
     a = Assessment(id=str(uuid4()), customer_id=data.customer_id, module=data.module, scope=data.scope, authorization_reference=data.authorization_reference, status='draft', created_at=datetime.now(timezone.utc))
-    session.add(a); session.commit()
+    session.add(a)
+    session.flush()
+    record_event(session, a.id, 'created')
+    session.commit()
     return assessment_out(a)
 
 @router.get('/assessments', dependencies=[Depends(authorize)])
@@ -89,5 +103,16 @@ def close_assessment(assessment_id: str, session: Session = Depends(db)):
     a = session.get(Assessment, assessment_id)
     if a is None:
         raise HTTPException(404, 'Assessment not found')
-    a.status = 'closed'; session.commit()
+    if a.status != 'closed':
+        a.status = 'closed'
+        record_event(session, a.id, 'closed')
+        session.commit()
     return assessment_out(a)
+
+@router.get('/assessments/{assessment_id}/history', dependencies=[Depends(authorize)])
+def assessment_history(assessment_id: str, session: Session = Depends(db)):
+    if session.get(Assessment, assessment_id) is None:
+        raise HTTPException(404, 'Assessment not found')
+    events = session.scalars(select(AssessmentEvent).where(
+        AssessmentEvent.assessment_id == assessment_id).order_by(AssessmentEvent.created_at, AssessmentEvent.id))
+    return {'events': [{'id': e.id, 'action': e.action, 'created_at': e.created_at.isoformat()} for e in events]}

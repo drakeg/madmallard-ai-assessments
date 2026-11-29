@@ -40,3 +40,10 @@ def test_customer_assessment_lifecycle(monkeypatch):
     assert any(a['id'] == assessment_id for a in client.get('/api/assessments', headers=headers).json()['assessments'])
     assert client.post(f'/api/assessments/{assessment_id}/close', headers=headers).json()['status'] == 'closed'
     assert client.post('/api/assessments', headers=headers, json={**payload, 'module': 'unknown'}).status_code == 422
+
+    history_url = f'/api/assessments/{assessment_id}/history'
+    assert client.get(history_url).status_code == 401
+    assert client.post(f'/api/assessments/{assessment_id}/close', headers=headers).status_code == 200
+    events = client.get(history_url, headers=headers).json()['events']
+    assert [e['action'] for e in events] == ['created', 'closed']
+    assert client.get('/api/assessments/missing/history', headers=headers).status_code == 404
