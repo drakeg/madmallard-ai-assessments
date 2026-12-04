@@ -19,6 +19,9 @@ Cadence: two-week sprints. Each sprint ends with demo, test evidence, review and
 - Customer records, authorized scope, assessment lifecycle, role-based access, migrations and tests
 - Acceptance: authenticated operator can create, list, close and export assessments with audit history
 
+- [ ] P0: organization-scoped branding settings, unified shell/login, tenant isolation and branding preview; verify two organizations cannot access each other's settings or records.
+- [ ] Review upstream licenses and redistribution/attribution obligations before bundling each engine.
+
 ## Sprint 2 — Time Leak
 - ActivityWatch local import/aggregation, opt-in consent, redaction, time-sink scoring
 - Acceptance: deterministic top-five findings from approved sample data with provenance
@@ -32,6 +35,7 @@ Cadence: two-week sprints. Each sprint ends with demo, test evidence, review and
 - Acceptance: seven-day test campaign with idempotent runs, evidence and cleanup
 
 ## Sprint 5 — Commercial operations
+- Branded client portal, PDF reports, proposals, emails, custom domain configuration and export templates
 - PDF proposals, pricing templates, client approval, monthly monitoring, alerts, billing handoff
 - Acceptance: human-approved report and recurring monitoring workflow
 
