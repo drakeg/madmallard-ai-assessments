@@ -4,3 +4,6 @@ FastAPI backend serves a minimal operator dashboard and REST API. PostgreSQL is 
 
 ## Sprint 1 increment
 PostgreSQL is deployed via Docker Compose with a persistent named volume. SQLAlchemy stores customer and assessment records; a single operator API key protects record endpoints. Schema is initialized on startup pending proper migrations. No public access, per-user roles, or external automation is enabled.
+
+## White-label product boundary
+The platform owns the customer-facing shell, authentication, navigation, reports and communications. ActivityWatch, Elmo and Browser Use are internal adapters, not separate customer portals. Store branding by authorized organization with safe defaults; validate uploaded assets and theme contrast. Resolve custom domains only from verified mappings. Scope records, credentials, jobs and exports server-side to the authenticated organization. Self-hosted single-organization deployments and multi-organization deployments should share the same branding model. Before redistribution, verify each upstream license and trademark policy, retain required notices and meet source-distribution obligations. Where an engine cannot be legally or technically integrated, replace it or expose the limitation explicitly. Acceptance requires two distinct brands across login, dashboard, reports and email without cross-organization leakage.
