@@ -44,3 +44,6 @@ See [SPRINTS.md](SPRINTS.md), [BACKLOG.md](BACKLOG.md), [AGENTS.md](AGENTS.md), 
 
 ## Database upgrade safety
 Keep PostgreSQL 17 for existing volumes. Before a major upgrade, create a logical backup with `pg_dump`, restore into a separate target-version volume, verify records and application workflows, and retain the original volume for rollback. Never run `docker compose down -v` against existing data. Automated PostgreSQL major upgrades are disabled pending migration verification.
+
+## Installation branding (preview)
+Open `/branding` to configure the public company name and accent color using the operator key. Settings persist in the database. This preview is for one organization per installation; do not use it as a shared multi-tenant service. Use HTTPS before transmitting operator credentials over an untrusted network. Logos, custom domains, branded reports and tenant isolation are future work.

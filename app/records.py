@@ -116,3 +116,31 @@ def assessment_history(assessment_id: str, session: Session = Depends(db)):
     events = session.scalars(select(AssessmentEvent).where(
         AssessmentEvent.assessment_id == assessment_id).order_by(AssessmentEvent.created_at, AssessmentEvent.id))
     return {'events': [{'id': e.id, 'action': e.action, 'created_at': e.created_at.isoformat()} for e in events]}
+
+# Single-installation branding; not a multi-tenant authorization boundary.
+class Branding(Base):
+    __tablename__ = 'branding'
+    id = Column(String(20), primary_key=True)
+    name = Column(String(100), nullable=False)
+    accent = Column(String(7), nullable=False)
+
+class BrandingIn(BaseModel):
+    name: str = Field(min_length=1, max_length=100)
+    accent: str = Field(pattern=r'^#[0-9a-fA-F]{6}$')
+
+def branding_out(session):
+    row = session.get(Branding, 'installation')
+    return {'name': row.name, 'accent': row.accent} if row else {
+        'name': 'Mad Mallard AI Assessments', 'accent': '#93c5fd'}
+
+@router.get('/branding')
+def get_branding(session: Session = Depends(db)):
+    return branding_out(session)
+
+@router.put('/branding', dependencies=[Depends(authorize)])
+def update_branding(data: BrandingIn, session: Session = Depends(db)):
+    if not data.name.strip():
+        raise HTTPException(422, 'Brand name cannot be blank')
+    session.merge(Branding(id='installation', name=data.name.strip(), accent=data.accent))
+    session.commit()
+    return branding_out(session)
