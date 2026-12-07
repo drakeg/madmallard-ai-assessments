@@ -4,6 +4,9 @@ Priority: P0 before P1 before P2. Track implementation as GitHub issues and PRs.
 
 | Priority | Item | Sprint | Definition of done |
 |---|---|---|---|
+| P0 | White-label organization settings and unified shell | 1 | GUI-managed logo, name, colors, favicon; two-tenant isolation tests |
+| P0 | Upstream license and trademark review | 1-4 | documented per-engine redistribution and attribution obligations |
+| P0 | Branded client portal, reports, emails and custom domains | 5 | no unintended upstream branding; required notices retained; cross-tenant tests |
 | P0 | Tenant/customer and consent model | 1 | authenticated, tested, audit logged |
 | P0 | Persist assessments in PostgreSQL | 1 | initial schema added; migrations and backup/restore test pending |
 | P0 | Import ActivityWatch summaries | 2 | redacted, consent-gated, tested |
