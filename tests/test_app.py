@@ -47,3 +47,21 @@ def test_customer_assessment_lifecycle(monkeypatch):
     events = client.get(history_url, headers=headers).json()['events']
     assert [e['action'] for e in events] == ['created', 'closed']
     assert client.get('/api/assessments/missing/history', headers=headers).status_code == 404
+
+def test_installation_branding(monkeypatch):
+    monkeypatch.setenv('OPERATOR_API_KEY', 'test-only-key')
+    headers = {'X-Operator-Key': 'test-only-key'}
+    original = client.get('/api/branding').json()
+    payload = {'name': 'Example <Agency>', 'accent': '#123456'}
+    assert client.put('/api/branding', json=payload).status_code == 401
+    try:
+        assert client.put('/api/branding', headers=headers, json=payload).status_code == 200
+        assert client.get('/api/branding').json() == payload
+        page = client.get('/').text
+        assert 'Example &lt;Agency&gt;' in page
+        assert '#123456' in page
+        assert 'ActivityWatch' not in page
+        assert client.put('/api/branding', headers=headers, json={**payload, 'accent': 'red;'}).status_code == 422
+        assert client.get('/branding').status_code == 200
+    finally:
+        client.put('/api/branding', headers=headers, json=original)
