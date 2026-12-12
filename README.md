@@ -50,3 +50,6 @@ Open `/branding` to configure the public company name and accent color using the
 
 ## Operator workspace preview
 Open `/operator` to unlock customer and assessment management with the existing operator key. Create customers, create consent-scoped assessments, view history and close assessments. The key stays in page memory and is cleared on lock/reload. Use HTTPS on untrusted networks. This is not yet individual account authentication or tenant isolation.
+
+## Assessment record exports
+Authorized operators can GET `/api/assessments/{id}/export` with the operator key to download a branded printable HTML administrative record. It contains scope, consent reference, status and recorded history, not assessment findings. Handle exports as confidential customer data.

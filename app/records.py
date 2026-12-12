@@ -144,3 +144,25 @@ def update_branding(data: BrandingIn, session: Session = Depends(db)):
     session.merge(Branding(id='installation', name=data.name.strip(), accent=data.accent))
     session.commit()
     return branding_out(session)
+
+@router.get('/assessments/{assessment_id}/export', dependencies=[Depends(authorize)])
+def export_assessment(assessment_id: str, session: Session = Depends(db)):
+    from fastapi.responses import HTMLResponse
+    from html import escape
+    a = session.get(Assessment, assessment_id)
+    if a is None:
+        raise HTTPException(404, 'Assessment not found')
+    customer = session.get(Customer, a.customer_id)
+    brand = branding_out(session)
+    fields = [('Customer', customer.name if customer else 'Unavailable'),
+              ('Module', a.module), ('Status', a.status), ('Scope', a.scope),
+              ('Authorization reference', a.authorization_reference)]
+    rows = ''.join('<dt>'+escape(k)+'</dt><dd>'+escape(v)+'</dd>' for k,v in fields)
+    events = assessment_history(assessment_id, session)['events']
+    history = ''.join('<li>'+escape(e['action'])+' — '+escape(e['created_at'])+'</li>' for e in events)
+    page = ('<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Assessment record</title>'
+            '<style>body{font:16px system-ui;max-width:800px;margin:2rem auto;padding:1rem}dd{white-space:pre-wrap;margin-bottom:1rem}h1{border-bottom:4px solid '+brand['accent']+'}</style></head><body>'
+            '<h1>'+escape(brand['name'])+'</h1><h2>Assessment record</h2>'
+            '<p>Administrative record only; no assessment findings are implied.</p><dl>'+rows+
+            '</dl><h2>Recorded history</h2><ul>'+history+'</ul></body></html>')
+    return HTMLResponse(page, headers={'Content-Disposition': 'attachment; filename="assessment-'+a.id+'.html"', 'Cache-Control':'no-store'})

@@ -41,6 +41,15 @@ def test_customer_assessment_lifecycle(monkeypatch):
     assert client.post(f'/api/assessments/{assessment_id}/close', headers=headers).json()['status'] == 'closed'
     assert client.post('/api/assessments', headers=headers, json={**payload, 'module': 'unknown'}).status_code == 422
 
+    export_url = f'/api/assessments/{assessment_id}/export'
+    assert client.get(export_url).status_code == 401
+    exported = client.get(export_url, headers=headers)
+    assert exported.status_code == 200
+    assert 'attachment' in exported.headers['content-disposition']
+    assert 'TEST-CONSENT-001' in exported.text
+    assert 'Administrative record only' in exported.text
+    assert client.get('/api/assessments/missing/export', headers=headers).status_code == 404
+
     history_url = f'/api/assessments/{assessment_id}/history'
     assert client.get(history_url).status_code == 401
     assert client.post(f'/api/assessments/{assessment_id}/close', headers=headers).status_code == 200
