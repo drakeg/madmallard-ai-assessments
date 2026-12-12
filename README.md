@@ -48,5 +48,8 @@ Keep PostgreSQL 17 for existing volumes. Before a major upgrade, create a logica
 ## Installation branding (preview)
 Open `/branding` to configure the public company name and accent color using the operator key. Settings persist in the database. This preview is for one organization per installation; do not use it as a shared multi-tenant service. Use HTTPS before transmitting operator credentials over an untrusted network. Logos, custom domains, branded reports and tenant isolation are future work.
 
+## Operator workspace preview
+Open `/operator` to unlock customer and assessment management with the existing operator key. Create customers, create consent-scoped assessments, view history and close assessments. The key stays in page memory and is cleared on lock/reload. Use HTTPS on untrusted networks. This is not yet individual account authentication or tenant isolation.
+
 ## Assessment record exports
 Authorized operators can GET `/api/assessments/{id}/export` with the operator key to download a branded printable HTML administrative record. It contains scope, consent reference, status and recorded history, not assessment findings. Handle exports as confidential customer data.

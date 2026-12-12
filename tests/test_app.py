@@ -74,3 +74,11 @@ def test_installation_branding(monkeypatch):
         assert client.get('/branding').status_code == 200
     finally:
         client.put('/api/branding', headers=headers, json=original)
+
+def test_operator_workspace_shell():
+    page = client.get('/operator')
+    assert page.status_code == 200
+    assert 'Assessment workspace' in page.text
+    assert 'Authorization reference' in page.text
+    assert 'id="workspace" hidden' in page.text
+    assert client.get('/api/assessments').status_code == 401

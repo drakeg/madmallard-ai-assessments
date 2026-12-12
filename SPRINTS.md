@@ -41,3 +41,7 @@ Cadence: two-week sprints. Each sprint ends with demo, test evidence, review and
 
 ## Sprint 6 — Hardening and release
 - RBAC, encryption, backups/restore drills, observability, accessibility, security audit and versioned release
+
+## Sprint 1 implementation increment
+- [x] Operator workspace preview using existing API key: customer creation, assessment creation, listing, closure and history.
+- [ ] Browser end-to-end verification, individual database-backed accounts, role delegation and exports.
