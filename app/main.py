@@ -41,7 +41,7 @@ def home(session: Session = Depends(db)):
     name = escape(brand['name'])
     accent = brand['accent']
     cards = ''.join(f'<article><h2>{m["name"]}</h2><span>Integration planned</span></article>' for m in MODULES)
-    return f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{name}</title><style>body{{font:16px system-ui;background:#101827;color:#f8fafc;margin:0}}main{{max-width:1050px;margin:auto;padding:3rem 1.5rem}}.grid{{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1rem}}article{{background:#1e293b;border:1px solid #475569;border-radius:12px;padding:1.5rem}}span{{color:#fbbf24}}p{{color:#cbd5e1}}</style></head><body><main><h1>{name}</h1><p>Assessment dashboard · Integration preview</p><div class="grid">{cards}</div><p>Health: <a style="color:{accent}" href="/health">/health</a> · API: <a style="color:#93c5fd" href="/api/modules">/api/modules</a> · Docs: <a style="color:#93c5fd" href="/docs">/docs</a></p><p><a href="/branding" style="color:{accent}">Brand settings</a></p></main></body></html>'''
+    return f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{name}</title><style>body{{font:16px system-ui;background:#101827;color:#f8fafc;margin:0}}main{{max-width:1050px;margin:auto;padding:3rem 1.5rem}}.grid{{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1rem}}article{{background:#1e293b;border:1px solid #475569;border-radius:12px;padding:1.5rem}}span{{color:#fbbf24}}p{{color:#cbd5e1}}</style></head><body><main><h1>{name}</h1><p>Assessment dashboard · Integration preview</p><div class="grid">{cards}</div><p>Health: <a style="color:{accent}" href="/health">/health</a> · API: <a style="color:#93c5fd" href="/api/modules">/api/modules</a> · Docs: <a style="color:#93c5fd" href="/docs">/docs</a></p><p><a href="/operator" style="color:{accent}">Manage assessments</a></p><p><a href="/branding" style="color:{accent}">Brand settings</a></p></main></body></html>'''
 
 @app.get('/branding', response_class=HTMLResponse)
 def branding_settings():
@@ -61,4 +61,48 @@ def branding_settings():
         status.textContent=r.ok?'Branding saved. Return to dashboard to view.':'Unable to save branding. Check key and settings.';
       } catch {status.textContent='Network error';} finally {key.value='';}
     });
+    </script></body></html>"""
+
+@app.get('/operator', response_class=HTMLResponse)
+def operator_workspace(session: Session = Depends(db)):
+    name = escape(branding_out(session)['name'])
+    return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + name + """ | Assessments</title>
+    <style>body{font:16px system-ui;max-width:960px;margin:2rem auto;padding:0 1rem}form,section{border:1px solid #bbb;padding:1rem;margin:1rem 0}label{display:block;margin:.5rem 0}input,select,textarea,button{font:inherit;padding:.4rem;max-width:100%}li{margin:.5rem 0}textarea{width:90%}</style></head><body><main><a href="/">Dashboard</a><h1>Assessment workspace</h1>
+    <form id="login"><label>Operator key <input id="key" type="password" required autocomplete="off"></label><button>Unlock workspace</button></form>
+    <p id="notice" role="status"></p><div id="workspace" hidden>
+    <button id="lock">Lock workspace</button>
+    <form id="customer"><h2>New customer</h2><label>Name <input id="customerName" required maxlength="200"></label><button>Create customer</button></form>
+    <form id="assessment"><h2>New assessment</h2><label>Customer <select id="customerId" required></select></label>
+    <label>Module <select id="module"><option value="time-leak">Time Leak</option><option value="ai-visibility">AI Visibility</option><option value="lead-response">Lead Response</option></select></label>
+    <label>Authorized scope <textarea id="scope" required minlength="5" maxlength="1000"></textarea></label>
+    <label>Authorization reference <input id="consent" required minlength="3" maxlength="300"></label><button>Create assessment</button></form>
+    <section><h2>Assessments</h2><ul id="records"></ul></section><section><h2>Selected assessment history</h2><ul id="history"></ul></section></div></main>
+    <script>
+    const el=id=>document.getElementById(id); let token='', generation=0;
+    function message(s){el('notice').textContent=s}
+    async function api(path,method='GET',data){
+      const g=generation;
+      const response=await fetch('/api/'+path,{method,headers:{'X-Operator-Key':token,'Content-Type':'application/json'},...(data===undefined?{}:{body:JSON.stringify(data)})});
+      if(g!==generation)throw Error('Workspace locked');
+      if(!response.ok)throw Error('Request failed ('+response.status+')');
+      return response.json();
+    }
+    function lock(){generation++;token='';el('workspace').hidden=true;el('login').hidden=false;el('key').value='';el('records').replaceChildren();el('history').replaceChildren();el('customerId').replaceChildren();el('customer').reset();el('assessment').reset();}
+    async function refresh(){
+      const [customers,assessments]=await Promise.all([api('customers'),api('assessments')]);
+      const names=new Map(customers.customers.map(c=>[c.id,c.name]));
+      el('customerId').replaceChildren(...customers.customers.map(c=>new Option(c.name,c.id)));
+      el('records').replaceChildren();
+      for(const a of assessments.assessments){
+        const li=document.createElement('li');li.textContent=(names.get(a.customer_id)||'Unknown customer')+' | '+a.module+' | '+a.status+' ';
+        const history=document.createElement('button');history.textContent='History';history.onclick=()=>run(async()=>{const h=await api('assessments/'+encodeURIComponent(a.id)+'/history');el('history').replaceChildren(...h.events.map(e=>{const item=document.createElement('li');item.textContent=e.action+' — '+e.created_at;return item;}));});li.append(history);
+        if(a.status!=='closed'){const close=document.createElement('button');close.textContent='Close';close.onclick=()=>run(async()=>{await api('assessments/'+encodeURIComponent(a.id)+'/close','POST');await refresh();});li.append(close);}
+        el('records').append(li);
+      }
+    }
+    async function run(fn){try{await fn();message('Ready');}catch(e){message(e.message);}}
+    el('login').onsubmit=async e=>{e.preventDefault();token=el('key').value;el('key').value='';try{await refresh();el('workspace').hidden=false;el('login').hidden=true;message('Workspace unlocked');}catch(e){lock();message(e.message);}};
+    el('lock').onclick=()=>{lock();message('Workspace locked');};
+    el('customer').onsubmit=e=>{e.preventDefault();run(async()=>{await api('customers','POST',{name:el('customerName').value});el('customer').reset();await refresh();});};
+    el('assessment').onsubmit=e=>{e.preventDefault();run(async()=>{await api('assessments','POST',{customer_id:el('customerId').value,module:el('module').value,scope:el('scope').value,authorization_reference:el('consent').value});el('assessment').reset();await refresh();});};
     </script></body></html>"""
