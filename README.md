@@ -53,3 +53,5 @@ Open `/operator` to unlock customer and assessment management with the existing 
 
 ## Assessment record exports
 Authorized operators can GET `/api/assessments/{id}/export` with the operator key to download a branded printable HTML administrative record. It contains scope, consent reference, status and recorded history, not assessment findings. Handle exports as confidential customer data.
+
+From `/operator`, unlock the workspace and select **Download record** beside an assessment. The browser downloads the protected HTML record without putting the operator key in the URL. Treat the downloaded file as confidential.
