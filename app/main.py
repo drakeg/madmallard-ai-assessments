@@ -87,6 +87,18 @@ def operator_workspace(session: Session = Depends(db)):
       if(!response.ok)throw Error('Request failed ('+response.status+')');
       return response.json();
     }
+    async function downloadRecord(id){
+      const g=generation;
+      const response=await fetch('/api/assessments/'+encodeURIComponent(id)+'/export',{headers:{'X-Operator-Key':token},cache:'no-store'});
+      if(!response.ok)throw Error('Export failed ('+response.status+')');
+      const blob=await response.blob();
+      if(g!==generation)throw Error('Workspace locked');
+      const url=URL.createObjectURL(blob);
+      const link=document.createElement('a');
+      link.href=url;link.download='assessment-'+id+'.html';
+      document.body.append(link);
+      try{link.click();}finally{link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+    }
     function lock(){generation++;token='';el('workspace').hidden=true;el('login').hidden=false;el('key').value='';el('records').replaceChildren();el('history').replaceChildren();el('customerId').replaceChildren();el('customer').reset();el('assessment').reset();}
     async function refresh(){
       const [customers,assessments]=await Promise.all([api('customers'),api('assessments')]);
@@ -96,6 +108,7 @@ def operator_workspace(session: Session = Depends(db)):
       for(const a of assessments.assessments){
         const li=document.createElement('li');li.textContent=(names.get(a.customer_id)||'Unknown customer')+' | '+a.module+' | '+a.status+' ';
         const history=document.createElement('button');history.textContent='History';history.onclick=()=>run(async()=>{const h=await api('assessments/'+encodeURIComponent(a.id)+'/history');el('history').replaceChildren(...h.events.map(e=>{const item=document.createElement('li');item.textContent=e.action+' — '+e.created_at;return item;}));});li.append(history);
+        const download=document.createElement('button');download.textContent='Download record';download.onclick=()=>run(()=>downloadRecord(a.id));li.append(download);
         if(a.status!=='closed'){const close=document.createElement('button');close.textContent='Close';close.onclick=()=>run(async()=>{await api('assessments/'+encodeURIComponent(a.id)+'/close','POST');await refresh();});li.append(close);}
         el('records').append(li);
       }
