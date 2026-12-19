@@ -79,6 +79,9 @@ def test_operator_workspace_shell():
     page = client.get('/operator')
     assert page.status_code == 200
     assert 'Assessment workspace' in page.text
+    assert 'Download record' in page.text
+    assert 'downloadRecord(a.id)' in page.text
+    assert 'URL.revokeObjectURL' in page.text
     assert 'Authorization reference' in page.text
     assert 'id="workspace" hidden' in page.text
     assert client.get('/api/assessments').status_code == 401

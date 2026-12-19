@@ -44,4 +44,5 @@ Cadence: two-week sprints. Each sprint ends with demo, test evidence, review and
 
 ## Sprint 1 implementation increment
 - [x] Operator workspace preview using existing API key: customer creation, assessment creation, listing, closure and history.
-- [ ] Browser end-to-end verification, individual database-backed accounts, role delegation and exports.
+- [x] Branded HTML administrative record export API and workspace download control.
+- [ ] Browser end-to-end verification, individual database-backed accounts, role delegation and native PDF findings reports.
